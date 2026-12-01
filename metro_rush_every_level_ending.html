@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10152d">
+<title>Metro Rush — Adventure Runner</title>
+<style>
+:root{--bg:#10152d;--panel:#1b2345;--gold:#ffd45a;--cyan:#58e5ff;--pink:#ff5ca8;--muted:#aeb8d8}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% -10%,#34417a 0,#10152d 55%);color:#fff;font-family:system-ui,Arial,sans-serif;min-height:100vh}
+header{max-width:1100px;margin:auto;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-weight:1000;letter-spacing:1px;font-size:clamp(23px,4vw,34px);color:var(--gold);text-shadow:0 3px 0 #8b4c20}
+.pills{display:flex;gap:8px;flex-wrap:wrap}.pill{background:#202b52;border:1px solid #43517e;border-radius:999px;padding:8px 13px;font-weight:800}
+main{max-width:1100px;margin:auto;padding:8px 20px 36px}
+.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;align-items:stretch}
+.panel{background:linear-gradient(145deg,rgba(36,48,91,.96),rgba(22,29,59,.96));border:1px solid #455584;border-radius:22px;padding:22px;box-shadow:0 16px 45px #05081766}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.03;margin:0 0 12px}
+h2{margin:0 0 14px;font-size:22px}
+p{color:var(--muted);line-height:1.55}
+.tag{display:inline-block;color:#13203d;background:var(--cyan);padding:5px 10px;border-radius:99px;font-weight:900;font-size:12px;margin-bottom:12px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+button{border:0;border-radius:13px;padding:12px 17px;font-weight:900;font-size:15px;cursor:pointer;background:var(--gold);color:#241b08;box-shadow:0 4px 0 #a76a24;transition:transform .12s,filter .12s}
+button:hover{filter:brightness(1.08);transform:translateY(-1px)}button:active{transform:translateY(2px);box-shadow:none}
+button.secondary{background:#354575;color:#fff;box-shadow:0 4px 0 #202b50;border:1px solid #6475aa}
+button.pink{background:var(--pink);color:#290d20;box-shadow:0 4px 0 #96365e}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.hero-art{min-height:245px;position:relative;overflow:hidden;background:linear-gradient(#18254b,#273f67 55%,#353a54);display:flex;align-items:end;justify-content:center}
+.city{position:absolute;inset:0;display:flex;align-items:end;justify-content:space-around;opacity:.75}
+.building{width:17%;background:#101a38;border:2px solid #43517e;position:relative}
+.building:before{content:"";position:absolute;inset:12px 7px;background:repeating-linear-gradient(90deg,#ffd45a 0 5px,transparent 5px 15px),repeating-linear-gradient(0deg,transparent 0 13px,#ffd45a 13px 17px);opacity:.65}
+.train{z-index:2;width:48%;height:115px;background:linear-gradient(90deg,#db3e58,#ff765a);border:5px solid #9d2845;border-radius:18px 18px 7px 7px;position:relative;box-shadow:0 10px 0 #111a35}
+.train:before{content:"";position:absolute;top:14px;left:10%;width:80%;height:40px;background:linear-gradient(90deg,#8feaff,#d8fbff);border:4px solid #762b49;border-radius:8px}
+.train:after{content:"";position:absolute;bottom:8px;left:12%;width:76%;height:10px;background:#ffd45a;border-radius:9px}
+.runner{position:absolute;z-index:3;bottom:105px;left:48%;font-size:55px;filter:drop-shadow(0 5px 2px #10152d)}
+.section{margin-top:22px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+.activity{min-height:155px;display:flex;flex-direction:column;gap:8px}
+.activity .emoji{font-size:34px}.activity h3{margin:0;font-size:17px}.activity p{font-size:13px;margin:0;flex:1}
+.activity .reward{font-size:12px;color:var(--gold);font-weight:900}
+.activity button{align-self:start;padding:9px 12px;font-size:13px}
+.game-wrap{display:none;margin-top:20px;grid-template-columns:minmax(0,1fr) 250px;gap:16px}
+.game-wrap.active{display:grid}
+.game-panel{padding:12px}
+canvas{display:block;width:100%;max-width:520px;height:auto;aspect-ratio:480/680;margin:auto;background:#242b42;border-radius:15px;touch-action:none}
+.side{display:flex;flex-direction:column;gap:12px}
+.statline{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #ffffff18;color:var(--muted)}
+.statline strong{color:#fff}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.controls button{padding:12px 4px}
+#toast{min-height:24px;color:var(--gold);font-weight:800;text-align:center;padding:8px}
+.overlay{position:fixed;inset:0;background:#070b1bdc;display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.overlay.show{display:flex}
+.modal{max-width:440px;width:100%;text-align:center;background:linear-gradient(145deg,#2b396b,#171f42);border:2px solid #687cb8;border-radius:24px;padding:26px;box-shadow:0 20px 80px #0009}
+.modal .big{font-size:58px}.modal h2{font-size:30px;color:var(--gold)}
+footer{text-align:center;color:#8995bb;padding:20px;font-size:12px}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}.game-wrap.active{grid-template-columns:1fr}.side{display:grid;grid-template-columns:repeat(2,1fr)}.side .panel:last-child{grid-column:1/-1}}
+@media(max-width:430px){main{padding-left:12px;padding-right:12px}.grid{grid-template-columns:1fr}.panel{padding:17px}.side{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">🚆 METRO RUSH</div>
+  <div class="pills"><span class="pill">🪙 <b id="topCoins">0</b></span><span class="pill">⭐ Level <b id="topLevel">1</b></span></div>
+</header>
+<main>
+  <section class="hero" id="home">
+    <div class="panel">
+      <span class="tag">ENDLESS RUNNER • 10 LEVELS • REWARDS</span>
+      <h1>Run fast.<br><span style="color:var(--cyan)">Dodge faster.</span></h1>
+      <p>Dash through the metro, collect coins, complete wild challenges and unlock rewards. Can you beat the final railway challenge?</p>
+      <div class="actions">
+        <button onclick="startGame('classic')">▶ PLAY NOW</button>
+        <button class="secondary" onclick="scrollToActivities()">🎯 ACTIVITIES</button>
+      </div>
+      <p style="font-size:12px">Controls: ← → change lanes · ↑ jump · ↓ slide · swipe on mobile</p>
+    </div>
+    <div class="panel hero-art" aria-label="Illustrated metro train and city">
+      <div class="city">
+        <div class="building" style="height:65%"></div><div class="building" style="height:88%"></div>
+        <div class="building" style="height:72%"></div><div class="building" style="height:95%"></div>
+        <div class="building" style="height:58%"></div>
+      </div>
+      <div class="runner">🏃</div><div class="train"></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="panel">
+      <h2>🎁 Your rewards</h2>
+      <div class="grid">
+        <div><div class="emoji">🧲</div><b>Coin Magnet</b><p style="font-size:13px">Pull nearby coins towards you.</p></div>
+        <div><div class="emoji">🛡️</div><b>Super Shield</b><p style="font-size:13px">Block one crash.</p></div>
+        <div><div class="emoji">🎁</div><b>Mystery Box</b><p style="font-size:13px">Win bonus coins or power-ups.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="activities">
+    <h2>🔥 Adventure activities</h2>
+    <div class="grid">
+      <div class="panel activity"><div class="emoji">🚆</div><h3>Boss Train</h3><p>Survive the boss train's rush and dodge its obstacles.</p><div class="reward">Reward: 300 coins + shield</div><button onclick="startGame('boss')">START CHALLENGE</button></div>
+      <div class="panel activity"><div class="emoji">💎</div><h3>Treasure Hunt</h3><p>Collect 25 coins before the run ends.</p><div class="reward">Reward: 250 bonus coins</div><button onclick="startGame('treasure')">START CHALLENGE</button></div>
+      <div class="panel activity"><div class="emoji">⚡</div><h3>Speed Trial</h3><p>Reach 600 points while the speed keeps rising.</p><div class="reward">Reward: 300 bonus coins</div><button onclick="startGame('speed')">START CHALLENGE</button></div>
+      <div class="panel activity"><div class="emoji">❄️</div><h3>Ice Escape</h3><p>Slippery-looking icy track challenge. Keep switching lanes!</p><div class="reward">Reward: 200 bonus coins</div><button onclick="startGame('ice')">START CHALLENGE</button></div>
+      <div class="panel activity"><div class="emoji">🌋</div><h3>Lava Survival</h3><p>Stay alive for 90 seconds and dodge the hazards.</p><div class="reward">Reward: 400 bonus coins</div><button onclick="startGame('lava')">START CHALLENGE</button></div>
+      <div class="panel activity"><div class="emoji">🪙</div><h3>Coin Rush</h3><p>Collect as many coins as you can in 60 seconds.</p><div class="reward">Reward: 1 coin per coin collected + 150</div><button onclick="startGame('coins')">START CHALLENGE</button></div>
+    </div>
+  </section>
+
+  <section class="game-wrap" id="gameArea">
+    <div class="panel game-panel">
+      <div id="toast">Ready, runner?</div>
+      <canvas id="game" width="480" height="680"></canvas>
+      <div class="controls">
+        <button class="secondary" onclick="move(-1)">⬅️</button>
+        <button class="secondary" onclick="jump()">⬆️ JUMP</button>
+        <button class="secondary" onclick="move(1)">➡️</button>
+        <button class="secondary" style="grid-column:2" onclick="slide()">⬇️ SLIDE</button>
+      </div>
+    </div>
+    <aside class="side">
+      <div class="panel">
+        <h2>📊 Run stats</h2>
+        <div class="statline"><span>Mode</span><strong id="modeName">Classic</strong></div>
+        <div class="statline"><span>Score</span><strong id="score">0</strong></div>
+        <div class="statline"><span>Level</span><strong id="level">1 / 10</strong></div>
+        <div class="statline"><span>Run coins</span><strong id="runCoins">0</strong></div>
+        <div class="statline"><span>Shield</span><strong id="shieldStatus">No</strong></div>
+        <div class="statline"><span>Magnet</span><strong id="magnetStatus">Off</strong></div>
+      </div>
+      <div class="panel">
+        <h2>🎯 Mission</h2>
+        <p id="missionText">Run as far as you can and collect coins.</p>
+        <div class="statline"><span>Progress</span><strong id="progress">0%</strong></div>
+        <button class="secondary" style="width:100%;margin-top:12px" onclick="backToMenu()">MAIN MENU</button>
+      </div>
+    </aside>
+  </section>
+</main>
+<footer>Metro Rush is an original browser mini-game demo. Progress is saved on this device when supported.</footer>
+
+<div class="overlay" id="modal">
+  <div class="modal">
+    <div class="big" id="modalEmoji">🎁</div>
+    <h2 id="modalTitle">LEVEL UP!</h2>
+    <p id="modalText">You earned a reward!</p>
+    <div class="actions" style="justify-content:center">
+      <button onclick="closeModal()">CONTINUE</button>
+      <button class="secondary" onclick="backToMenu()">MENU</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const lanes=[130,240,350], H=680, W=480;
+let lane=1,score=0,runCoins=0,level=1,speed=5,obstacles=[],coinItems=[];
+let jumping=false,sliding=false,jumpT=0,slideT=0,shield=false,magnet=0;
+let spawnT=0,frame=0,state='menu',mode='classic',modeTime=0,missionDone=false;
+let totalCoins=Number(localStorage.getItem('metroCoins')||0);
+let savedBest=Number(localStorage.getItem('metroBest')||0);
+let raf=null,noticeFrames=0;
+const $=id=>document.getElementById(id);
+const modes={
+ classic:{name:'Classic Run',goal:5000,desc:'Complete each 500-point level, collect its gift, then reach 5,000 to win.'},
+ boss:{name:'Boss Train',goal:850,desc:'Survive the boss train challenge and reach 850 score.'},
+ treasure:{name:'Treasure Hunt',goal:25,desc:'Collect 25 coins in one run.'},
+ speed:{name:'Speed Trial',goal:600,desc:'Reach 600 score without crashing.'},
+ ice:{name:'Ice Escape',goal:500,desc:'Survive the slippery-track challenge for 500 score.'},
+ lava:{name:'Lava Survival',goal:90,desc:'Survive for 90 seconds (about 5,400 game frames).'},
+ coins:{name:'Coin Rush',goal:60,desc:'Collect coins during the 60-second challenge.'}
+};
+function persist(){localStorage.setItem('metroCoins',totalCoins);localStorage.setItem('metroBest',savedBest);$('topCoins').textContent=totalCoins;$('topLevel').textContent=level;}
+function toast(t){$('toast').textContent=t;noticeFrames=160;}
+function showModal(emoji,title,text){$('modalEmoji').textContent=emoji;$('modalTitle').textContent=title;$('modalText').textContent=text;$('modal').classList.add('show');}
+function closeModal(){ $('modal').classList.remove('show'); if(state==='levelup') state='playing'; }
+function scrollToActivities(){$('activities').scrollIntoView({behavior:'smooth'});}
+function backToMenu(){state='menu';$('gameArea').classList.remove('active');$('home').scrollIntoView({behavior:'smooth'});closeModal();persist();}
+function startGame(which){
+  mode=which;lane=1;score=0;runCoins=0;level=1;speed=5;obstacles=[];coinItems=[];
+  jumping=false;sliding=false;jumpT=slideT=0;shield=false;magnet=0;spawnT=0;frame=0;missionDone=false;modeTime=0;
+  state='playing';$('gameArea').classList.add('active');$('modeName').textContent=modes[mode].name;
+  $('missionText').textContent=modes[mode].desc;toast('GO! Complete your mission!');
+  if(mode==='classic'){ awardGift(1); $('modalTitle').textContent='LEVEL 1 GIFT'; $('modalText').textContent='Your first gift is ready! '+$('modalText').textContent; }
+  $('gameArea').scrollIntoView({behavior:'smooth',block:'start'});updateUI();
+}
+function awardGift(lvl){
+  state='levelup';
+  totalCoins+=100;
+  const gifts=['magnet','shield','mystery'];
+  const gift=gifts[Math.floor(Math.random()*gifts.length)];
+  let text='Level '+lvl+': +100 bonus coins! ';
+  let emoji='🎁';
+  if(gift==='magnet'){magnet=Math.max(magnet,600);text+='Coin magnet activated!';emoji='🧲';}
+  if(gift==='shield'){shield=true;text+='Super shield earned!';emoji='🛡️';}
+  if(gift==='mystery'){
+    const r=Math.floor(Math.random()*3);
+    if(r===0){totalCoins+=250;text+='Mystery box: +250 extra coins!';}
+    if(r===1){magnet=Math.max(magnet,600);text+='Mystery box: magnet power-up!';emoji='🧲';}
+    if(r===2){shield=true;text+='Mystery box: shield power-up!';emoji='🛡️';}
+  }
+  persist();showModal(emoji,'LEVEL '+(lvl-1)+' COMPLETE!', 'Welcome to Level '+lvl+'! '+text+' Press CONTINUE when you are ready.');
+}
+function move(d){if(state==='playing')lane=Math.max(0,Math.min(2,lane+d));}
+function jump(){if(state==='playing'&&!jumping&&!sliding){jumping=true;jumpT=0;}}
+function slide(){if(state==='playing'&&!sliding&&!jumping){sliding=true;slideT=0;}}
+document.addEventListener('keydown',e=>{
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();
+  if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')move(-1);
+  if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')move(1);
+  if(e.key==='ArrowUp'||e.key.toLowerCase()==='w'||e.key===' ')jump();
+  if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')slide();
+});
+let tx=0,ty=0;
+canvas.addEventListener('touchstart',e=>{tx=e.changedTouches[0].clientX;ty=e.changedTouches[0].clientY},{passive:true});
+canvas.addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;if(Math.abs(dx)>Math.abs(dy))move(dx>0?1:-1);else if(dy<0)jump();else slide();},{passive:true});
+function spawn(){
+  const l=Math.floor(Math.random()*3);
+  const r=Math.random();
+  obstacles.push({lane:l,y:-125,type:r<.48?'train':r<.75?'barrier':'gate',boss:mode==='boss'&&Math.random()<.45});
+  if(Math.random()<.82){for(let i=0;i<4;i++)coinItems.push({lane:Math.random()<.2?Math.floor(Math.random()*3):l,y:-175-i*39});}
+}
+function drawRoad(){
+  const ice=mode==='ice',lava=mode==='lava';
+  ctx.fillStyle=ice?'#244d72':lava?'#57332f':'#333b50';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=ice?'#a9eaff':lava?'#ff784c':'#66718c';ctx.fillRect(48,0,12,H);ctx.fillRect(420,0,12,H);
+  ctx.fillStyle=ice?'#d9f8ff':lava?'#ffb15c':'#747f98';
+  for(let i=0;i<10;i++){let y=(i*95+frame*speed*.65)%H;ctx.fillRect(68,y,5,24);ctx.fillRect(407,y,5,24);}
+  ctx.strokeStyle='#e5e8f2';ctx.lineWidth=4;ctx.setLineDash([28,25]);
+  ctx.beginPath();ctx.moveTo(185,0);ctx.lineTo(185,H);ctx.moveTo(295,0);ctx.lineTo(295,H);ctx.stroke();ctx.setLineDash([]);
+  if(mode==='boss'){ctx.fillStyle='#ff5b62';ctx.font='bold 20px Arial';ctx.textAlign='center';ctx.fillText('⚠ BOSS TRAIN ZONE ⚠',240,35);}
+}
+function drawPlayer(){
+  const x=lanes[lane];let y=565;if(jumping)y-=Math.sin(jumpT/30*Math.PI)*125;
+  ctx.fillStyle='#11182788';ctx.beginPath();ctx.ellipse(x,570,26,8,0,0,Math.PI*2);ctx.fill();
+  if(sliding){ctx.fillStyle='#38dfff';ctx.fillRect(x-25,y-30,50,27);}
+  else{
+    ctx.fillStyle='#35d9ff';ctx.fillRect(x-18,y-53,36,48);
+    ctx.fillStyle='#344ecb';ctx.fillRect(x-16,y-8,12,18);ctx.fillRect(x+4,y-8,12,18);
+    ctx.fillStyle='#ffc99c';ctx.beginPath();ctx.arc(x,y-69,15,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#442c24';ctx.fillRect(x-13,y-84,26,7);
+  }
+  if(shield){ctx.strokeStyle='#62eaff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(x,y-37,40,0,Math.PI*2);ctx.stroke();}
+}
+function drawObjects(){
+  for(const o of obstacles){let x=lanes[o.lane];
+    if(o.type==='train'){
+      ctx.fillStyle=o.boss?'#8d39ba':'#e94c58';ctx.fillRect(x-42,o.y,84,112);
+      ctx.fillStyle='#baf1ff';ctx.fillRect(x-29,o.y+15,58,30);
+      ctx.fillStyle='#20243b';ctx.fillRect(x-32,o.y+90,15,14);ctx.fillRect(x+17,o.y+90,15,14);
+      ctx.fillStyle='#fff';ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.fillText(o.boss?'BOSS':'METRO',x,o.y+70);
+    }else if(o.type==='barrier'){
+      ctx.fillStyle='#ffad38';ctx.fillRect(x-33,o.y+25,66,30);ctx.fillStyle='#fff4cf';ctx.fillRect(x-25,o.y+32,50,5);
+    }else{
+      ctx.fillStyle='#f04e9b';ctx.fillRect(x-37,o.y,74,18);ctx.fillStyle='#aaa';ctx.fillRect(x-32,o.y+18,8,38);ctx.fillRect(x+24,o.y+18,8,38);
+    }
+  }
+  for(const c of coinItems){ctx.fillStyle='#ffd43b';ctx.beginPath();ctx.arc(lanes[c.lane],c.y,12,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff3a6';ctx.lineWidth=3;ctx.stroke();}
+}
+function collisions(){
+  for(const o of obstacles){if(o.lane!==lane)continue;if(o.y+88>510&&o.y<590){
+    const safe=(o.type==='barrier'&&jumping)||(o.type==='gate'&&sliding);
+    if(!safe){if(shield){shield=false;o.y=900;toast('🛡️ Shield blocked a crash!');}else{endRun(false);return;}}
+  }}
+  coinItems=coinItems.filter(c=>{
+    if(magnet>0&&Math.abs(c.y-565)<190)c.lane=lane;
+    if(c.lane===lane&&Math.abs(c.y-565)<43){runCoins++;totalCoins++;persist();return false;}
+    return c.y<H+20;
+  });
+}
+function completeMission(){
+  if(missionDone)return;
+  missionDone=true;
+  let reward=0,txt='Challenge complete!';
+  if(mode==='boss'){reward=300;shield=true;txt='Boss Train defeated! +300 coins and a shield.';}
+  if(mode==='treasure'){reward=250;txt='Treasure collected! +250 coins.';}
+  if(mode==='speed'){reward=300;txt='Speed Trial won! +300 coins.';}
+  if(mode==='ice'){reward=200;txt='Ice Escape cleared! +200 coins.';}
+  if(mode==='lava'){reward=400;txt='Lava Survival cleared! +400 coins.';}
+  if(mode==='coins'){reward=150;txt='Coin Rush complete! +150 bonus coins.';}
+  if(mode==='classic'){reward=0;txt='You reached the finish score!';}
+  totalCoins+=reward;persist();showModal('🏆','MISSION COMPLETE',txt);
+  if(mode==='classic'){endRun(true);}
+}
+function endRun(won){
+  state=won?'won':'lost';
+  savedBest=Math.max(savedBest,score);localStorage.setItem('metroBest',savedBest);
+  if(!won)showModal('💥','RUN OVER','Score: '+score+' · Coins collected: '+runCoins+' · Best: '+savedBest);
+}
+function updateUI(){
+  $('score').textContent=score;$('level').textContent=level+' / 10';$('runCoins').textContent=runCoins;
+  $('shieldStatus').textContent=shield?'Ready':'No';$('magnetStatus').textContent=magnet>0?'Active':'Off';
+  $('progress').textContent=Math.min(100,Math.floor(score/modes[mode].goal*100))+'%';
+  $('topLevel').textContent=level;$('topCoins').textContent=totalCoins;
+}
+function update(){
+  if(state!=='playing')return;
+  frame++;score++;modeTime++;
+  speed=Math.min(12,5+(level-1)*.65+score/1800);
+  spawnT++;if(spawnT>Math.max(30,78-level*4)){spawn();spawnT=0;}
+  obstacles.forEach(o=>o.y+=speed);coinItems.forEach(c=>c.y+=speed);
+  obstacles=obstacles.filter(o=>o.y<H+140);
+  if(jumping&&++jumpT>=30){jumping=false;jumpT=0;}
+  if(sliding&&++slideT>=35){sliding=false;slideT=0;}
+  if(magnet>0)magnet--;
+  collisions();if(state!=='playing')return;
+  if(mode==='classic'){
+    const newLevel=Math.min(10,Math.floor(score/500)+1);
+    if(newLevel>level){ const completed=level; level=newLevel; awardGift(level); }
+    if(score>=5000){completeMission();return;}
+  }else{
+    level=Math.min(10,Math.floor(score/500)+1);
+    let done=false;
+    if(mode==='treasure')done=runCoins>=25;
+    else if(mode==='lava')done=modeTime>=90*60;
+    else if(mode==='coins')done=modeTime>=60*60;
+    else done=score>=modes[mode].goal;
+    if(done){completeMission();return;}
+  }
+  updateUI();
+}
+function draw(){
+  ctx.clearRect(0,0,W,H);drawRoad();drawObjects();drawPlayer();
+  ctx.textAlign='left';ctx.font='bold 18px Arial';ctx.fillStyle='#fff';ctx.fillText('LEVEL '+level,15,30);
+  if(magnet>0){ctx.fillStyle='#ffe45e';ctx.fillText('🧲 MAGNET',15,58);}
+  if(shield){ctx.fillStyle='#70eaff';ctx.fillText('🛡 SHIELD',15,84);}
+  if(state==='menu'){ctx.fillStyle='#0009';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#ffd45a';ctx.font='bold 42px Arial';ctx.fillText('METRO RUSH',240,300);ctx.fillStyle='white';ctx.font='21px Arial';ctx.fillText('Choose a challenge to start!',240,345);}
+  if(state==='lost'||state==='won'){ctx.fillStyle='#0009';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle=state==='won'?'#ffd45a':'#ff6579';ctx.font='bold 42px Arial';ctx.fillText(state==='won'?'YOU WIN!':'GAME OVER',240,300);ctx.fillStyle='white';ctx.font='22px Arial';ctx.fillText('Score: '+score,240,345);ctx.fillText('Coins: '+runCoins,240,380);ctx.font='17px Arial';ctx.fillText('Choose a challenge or press MENU',240,430);}
+}
+function loop(){update();draw();raf=requestAnimationFrame(loop);}
+persist();loop();
+</script>
+</body>
+</html>
